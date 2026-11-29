@@ -547,9 +547,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // 8. Interactive 3D Card Tilt & Spotlight Effect (Perspective Hover)
     // ========================================================
     function applyCardTiltEffects() {
-        const interactiveCards = document.querySelectorAll('.glass-card');
+        const interactiveCards = document.querySelectorAll('.glass-card:not(.modal-content)');
         interactiveCards.forEach(card => {
-            // Remove previous listeners if any
+            if (card.dataset.tiltBound) return;
+            card.dataset.tiltBound = 'true';
             card.style.transformStyle = 'preserve-3d';
 
             card.addEventListener('mousemove', e => {
@@ -560,7 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const centerX = rect.width / 2;
                 const centerY = rect.height / 2;
 
-                // Subtle 3D tilt calculation (-7deg to +7deg max)
+                // Subtle 3D tilt calculation (-6deg to +6deg max)
                 const rotateX = ((y - centerY) / centerY) * -6;
                 const rotateY = ((x - centerX) / centerX) * 6;
 
@@ -808,8 +809,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `;
 
-            card.addEventListener('click', () => {
+            card.setAttribute('role', 'button');
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('aria-label', `View ${cert.title} Certificate`);
+
+            const handleCardOpen = (e) => {
+                e.preventDefault();
                 openModal(cert.filePath, cert.title, cert.issuer);
+            };
+
+            card.addEventListener('click', handleCardOpen);
+            card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    handleCardOpen(e);
+                }
             });
 
             certsGrid.appendChild(card);
@@ -825,32 +838,64 @@ document.addEventListener('DOMContentLoaded', () => {
         modalIssuer.textContent = `Issued by: ${issuer}`;
         if (modalDownloadBtn) {
             modalDownloadBtn.href = filePath;
+            modalDownloadBtn.setAttribute('download', filePath.split('/').pop());
         }
 
         viewerContainer.innerHTML = '';
         modalLoader.classList.remove('hidden');
 
+        // Safety fallback timer to hide loader if browser load event fails to fire
+        const loaderSafetyTimer = setTimeout(() => {
+            modalLoader.classList.add('hidden');
+        }, 1500);
+
         const isPdf = filePath.toLowerCase().endsWith('.pdf');
 
         if (isPdf) {
-            const iframe = document.createElement('iframe');
-            iframe.src = filePath;
-            iframe.style.width = '100%';
-            iframe.style.height = '100%';
-            iframe.style.border = 'none';
-            iframe.onload = () => {
+            // Use <object> tag with embedded fallback for maximum browser and mobile compatibility
+            const obj = document.createElement('object');
+            obj.data = filePath;
+            obj.type = 'application/pdf';
+            obj.style.width = '100%';
+            obj.style.height = '100%';
+
+            obj.onload = () => {
+                clearTimeout(loaderSafetyTimer);
                 modalLoader.classList.add('hidden');
             };
-            viewerContainer.appendChild(iframe);
+
+            // Fallback content inside <object> if browser cannot render PDF inline
+            obj.innerHTML = `
+                <div class="modal-fallback-msg">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <p>PDF preview is not supported directly by your browser engine.</p>
+                    <a href="${filePath}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Certificate PDF
+                    </a>
+                </div>
+            `;
+
+            viewerContainer.appendChild(obj);
         } else {
             const img = document.createElement('img');
             img.src = filePath;
             img.alt = title;
-            img.style.maxWidth = '100%';
-            img.style.maxHeight = '100%';
-            img.style.objectFit = 'contain';
             img.onload = () => {
+                clearTimeout(loaderSafetyTimer);
                 modalLoader.classList.add('hidden');
+            };
+            img.onerror = () => {
+                clearTimeout(loaderSafetyTimer);
+                modalLoader.classList.add('hidden');
+                viewerContainer.innerHTML = `
+                    <div class="modal-fallback-msg">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <p>Certificate image preview unavailable.</p>
+                        <a href="${filePath}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                            Open Image Directly
+                        </a>
+                    </div>
+                `;
             };
             viewerContainer.appendChild(img);
         }
