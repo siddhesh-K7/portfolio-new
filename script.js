@@ -1,47 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     // ========================================================
-    // 0. Glitch / Statement Screen Preloader (Inspired by reference)
-    // ========================================================
-    const loader = document.getElementById('glitch-loader');
-    const loaderPercent = document.getElementById('loader-percent');
-    const loaderStatement = document.getElementById('loader-statement');
-
-    if (loader) {
-        document.body.style.overflow = 'hidden';
-        let progress = 0;
-        const startTime = performance.now();
-        const duration = 1200; // 1.2s smooth reveal
-
-        const updateLoader = (now) => {
-            const elapsed = now - startTime;
-            const target = Math.min(100, Math.floor((elapsed / duration) * 100));
-            progress += Math.ceil((target - progress) * 0.2);
-
-            if (loaderPercent) {
-                loaderPercent.textContent = progress < 10 ? `0${progress}` : `${progress}`;
-            }
-
-            if (loaderStatement) {
-                const blurAmount = (1 - progress / 100) * 8;
-                loaderStatement.style.filter = `blur(${blurAmount}px)`;
-            }
-
-            if (progress < 100) {
-                requestAnimationFrame(updateLoader);
-            } else {
-                loader.classList.add('is-revealing');
-                document.body.style.overflow = '';
-                setTimeout(() => {
-                    loader.style.display = 'none';
-                }, 800);
-            }
-        };
-
-        requestAnimationFrame(updateLoader);
-    }
-
-    // ========================================================
     // 0.1 Interactive WebGL Particle Starfield (Three.js GPU Engine)
     // ========================================================
     const canvas = document.getElementById('bg-starfield');
@@ -660,11 +619,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ========================================================
     // 10. Curated Highlighted Open-Source Codebases
-    // (Excludes raw/temporary scrapers like 'qwertyuio' or 'siddhesh-K7')
+    // (Curated verified public repositories from @siddhesh-K7)
     // ========================================================
     const githubReposGrid = document.getElementById('github-repos-grid');
+    const ghMetricRepos = document.getElementById('gh-metric-repos');
 
     const curatedCodebases = [
+        {
+            name: "BreatheWise-AI",
+            url: "https://github.com/siddhesh-K7/BreatheWise-AI",
+            description: "AirWise Air Quality & Wellness Companion: Next.js 14, Open-Meteo real-time AQI telemetry, and Gemini structured action plans.",
+            language: "TypeScript",
+            langColor: "#3178c6",
+            badge: "Next.js / AI"
+        },
         {
             name: "sign-backend",
             url: "https://github.com/siddhesh-K7/sign-backend",
@@ -690,14 +658,6 @@ document.addEventListener('DOMContentLoaded', () => {
             badge: "Explainable AI"
         },
         {
-            name: "real-world-OpenEnv-AI-agent",
-            url: "https://github.com/siddhesh-K7/real-world-OpenEnv-environment-that-an-AI-agent",
-            description: "Customer Support OpenEnv benchmark environment for evaluating autonomous triage agents using formal FSM state spaces.",
-            language: "Python",
-            langColor: "#3572A5",
-            badge: "AI Agents"
-        },
-        {
             name: "WarehouseX-Optimization",
             url: "https://github.com/siddhesh-K7/WarehouseX-Order-Management-Performance-Optimization-System",
             description: "High-throughput ASP.NET Core Web API with LINQ query tuning, index optimization, and async non-tracking pipelines.",
@@ -715,7 +675,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     ];
 
-    if (githubReposGrid) {
+    function renderCuratedRepos() {
+        if (!githubReposGrid) return;
         githubReposGrid.innerHTML = '';
         curatedCodebases.forEach(repo => {
             const card = document.createElement('div');
@@ -736,13 +697,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="github-repo-meta">
                     <span><span class="lang-indicator" style="background: ${repo.langColor};"></span>${repo.language}</span>
                     <span><i class="fa-solid fa-code-branch"></i> Open Source</span>
-                    <span><a href="${repo.url}" target="_blank" style="color: var(--accent-primary); text-decoration: none;"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></span>
+                    <span><a href="${repo.url}" target="_blank" style="color: var(--accent-primary); text-decoration: none;" title="Open Repository" aria-label="Open Repository ${repo.name}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></span>
                 </div>
             `;
             githubReposGrid.appendChild(card);
         });
         applyCardTiltEffects();
     }
+
+    // Try fetching live public count safely with timeout and fallback
+    async function syncGitHubLiveStats() {
+        renderCuratedRepos();
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 4000);
+            const res = await fetch('https://api.github.com/users/siddhesh-K7', { signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (res.ok) {
+                const user = await res.json();
+                if (user && typeof user.public_repos === 'number' && ghMetricRepos) {
+                    ghMetricRepos.textContent = user.public_repos;
+                }
+            }
+        } catch (e) {
+            // Graceful fallback to verified constant
+            if (ghMetricRepos) ghMetricRepos.textContent = '22';
+        }
+    }
+    syncGitHubLiveStats();
 
     // ========================================================
     // 11. Certifications Search & Modal Viewer

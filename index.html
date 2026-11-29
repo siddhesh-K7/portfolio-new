@@ -69,28 +69,6 @@
 
 <body>
 
-    <!-- Glitch / Statement Screen Preloader (Inspired by reference) -->
-    <div id="glitch-loader" class="glitch-loader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading portfolio experience">
-        <div class="glitch-loader__veil"></div>
-        <div class="glitch-loader__count" aria-hidden="true">
-            <span id="loader-percent">00</span>
-        </div>
-        <div class="glitch-loader__center">
-            <p class="glitch-loader__statement" id="loader-statement" aria-hidden="true">
-                <span class="glitch-loader__word">BUILDING</span>
-                <span class="glitch-loader__word glitch-loader__word--cyan">PRACTICAL</span>
-                <span class="glitch-loader__word">SOLUTIONS</span>
-                <span class="glitch-loader__word">THROUGH</span>
-                <span class="glitch-loader__word glitch-loader__word--cyan">CODE</span>
-            </p>
-            <p class="glitch-loader__frag glitch-loader__frag--0" aria-hidden="true">BUILDING PRACTICAL SOLUTIONS THROUGH CODE</p>
-            <p class="glitch-loader__frag glitch-loader__frag--1" aria-hidden="true">BUILDING PRACTICAL SOLUTIONS THROUGH CODE</p>
-            <p class="glitch-loader__frag glitch-loader__frag--2" aria-hidden="true">BUILDING PRACTICAL SOLUTIONS THROUGH CODE</p>
-            <p class="glitch-loader__frag glitch-loader__frag--3" aria-hidden="true">BUILDING PRACTICAL SOLUTIONS THROUGH CODE</p>
-            <p class="glitch-loader__frag glitch-loader__frag--4" aria-hidden="true">BUILDING PRACTICAL SOLUTIONS THROUGH CODE</p>
-        </div>
-    </div>
-
     <!-- WebGL Particle Starfield Canvas -->
     <canvas id="bg-starfield" class="bg-starfield-canvas"></canvas>
 
@@ -102,9 +80,8 @@
     ========================== -->
     <nav class="navbar">
         <div class="nav-content">
-            <a href="#home" class="brand-text">
-                <span class="brand-dot"></span>
-                <span>Siddhesh K</span>
+            <a href="#home" class="brand-text" aria-label="Siddhesh K Portfolio Home">
+                <span class="brand-code-prefix">&lt;</span><span class="brand-name">Siddhesh</span><span class="brand-code-suffix">/&gt;</span>
             </a>
 
             <div style="display: flex; align-items: center; gap: 16px;">
@@ -631,8 +608,11 @@
                     </h4>
                     <div class="skill-tags">
                         <span class="skill-tag">Python</span>
-                        <span class="skill-tag">C</span>
                         <span class="skill-tag">Java</span>
+                        <span class="skill-tag">C</span>
+                        <span class="skill-tag">C# (.NET 8)</span>
+                        <span class="skill-tag">JavaScript</span>
+                        <span class="skill-tag">TypeScript</span>
                         <span class="skill-tag">SQL</span>
                     </div>
                 </div>
@@ -644,11 +624,12 @@
                         Web Technologies & APIs
                     </h4>
                     <div class="skill-tags">
-                        <span class="skill-tag">HTML</span>
-                        <span class="skill-tag">CSS</span>
-                        <span class="skill-tag">JavaScript</span>
+                        <span class="skill-tag">HTML5 & CSS3</span>
+                        <span class="skill-tag">JavaScript (ES6+)</span>
                         <span class="skill-tag">React</span>
                         <span class="skill-tag">Flask</span>
+                        <span class="skill-tag">FastAPI</span>
+                        <span class="skill-tag">ASP.NET Core</span>
                         <span class="skill-tag">REST APIs</span>
                     </div>
                 </div>
@@ -678,7 +659,9 @@
                     <div class="skill-tags">
                         <span class="skill-tag">MySQL</span>
                         <span class="skill-tag">MongoDB</span>
-                        <span class="skill-tag">CRUD Workflows</span>
+                        <span class="skill-tag">SQLite</span>
+                        <span class="skill-tag">Entity Framework Core</span>
+                        <span class="skill-tag">Database Schema Design</span>
                     </div>
                 </div>
 
@@ -730,33 +713,48 @@
                 <div class="glass-card metric-card">
                     <i class="fa-solid fa-book-bookmark metric-icon"></i>
                     <div>
-                        <div class="metric-val">21+</div>
+                        <div class="metric-val" id="gh-metric-repos">22</div>
                         <div class="metric-title">Public Repositories</div>
                     </div>
                 </div>
 
                 <div class="glass-card metric-card">
-                    <i class="fa-solid fa-code-commit metric-icon"></i>
+                    <i class="fa-solid fa-code metric-icon"></i>
                     <div>
-                        <div class="metric-val">Regular</div>
-                        <div class="metric-title">Commit Activity</div>
+                        <div class="metric-val" id="gh-metric-lang">Python</div>
+                        <div class="metric-title">Primary Language</div>
                     </div>
                 </div>
 
                 <div class="glass-card metric-card">
-                    <i class="fa-solid fa-laptop-code metric-icon"></i>
+                    <i class="fa-solid fa-layer-group metric-icon"></i>
                     <div>
-                        <div class="metric-val">Python / TS</div>
-                        <div class="metric-title">Primary Focus</div>
+                        <div class="metric-val" id="gh-metric-stack">Full-Stack & AI</div>
+                        <div class="metric-title">Core Architecture</div>
                     </div>
                 </div>
 
                 <div class="glass-card metric-card">
                     <i class="fa-solid fa-code-branch metric-icon"></i>
                     <div>
-                        <div class="metric-val">Open Source</div>
-                        <div class="metric-title">Public Code</div>
+                        <div class="metric-val" id="gh-metric-oss">100% Public</div>
+                        <div class="metric-title">Open Source Repos</div>
                     </div>
+                </div>
+            </div>
+
+            <!-- GitHub Contribution Graph -->
+            <div class="glass-card github-graph-card">
+                <h3>
+                    <i class="fa-brands fa-github" style="color: var(--accent-primary);"></i> Contribution Activity
+                </h3>
+                <div class="github-graph-wrapper">
+                    <img src="assets/github-contributions.svg" alt="Siddhesh K GitHub Contribution Activity Calendar" loading="lazy">
+                </div>
+                <div style="margin-top: 18px;">
+                    <a href="https://github.com/Siddhesh-K7" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fa-brands fa-github"></i> Visit GitHub Profile (@siddhesh-K7)
+                    </a>
                 </div>
             </div>
 
@@ -1032,7 +1030,7 @@
                 <a href="mailto:siddheshkrishnavel@gmail.com" class="social-icon"><i class="fas fa-envelope"></i></a>
             </div>
             <p style="color: var(--text-muted); font-size: 0.85rem; text-align: center;">
-                Siddhesh K © 2026 • Hosted on GitHub Pages
+                Siddhesh K © 2026 • Hosted on Netlify
             </p>
         </div>
     </footer>
