@@ -728,7 +728,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncGitHubLiveStats();
 
     // ========================================================
-    // 11. Certifications Search & Responsive Lightbox Modal Viewer
+    // 11. Certifications Search & Real-Time PDF.js / Image Lightbox Engine
     // ========================================================
     const certsGrid = document.getElementById('certs-grid');
     const searchInput = document.getElementById('cert-search');
@@ -745,17 +745,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewerContainer = document.getElementById('viewer-container');
     const modalCloseBtn = document.getElementById('modal-close');
     const modalDownloadBtn = document.getElementById('modal-download');
-    const modalZoomBtn = document.getElementById('modal-zoom');
+    const modalZoomInBtn = document.getElementById('modal-zoom-in');
+    const modalZoomOutBtn = document.getElementById('modal-zoom-out');
+    const modalZoomFitBtn = document.getElementById('modal-zoom-fit');
     const modalPrevBtn = document.getElementById('modal-prev');
     const modalNextBtn = document.getElementById('modal-next');
     const modalPrevFooterBtn = document.getElementById('modal-prev-footer');
     const modalNextFooterBtn = document.getElementById('modal-next-footer');
 
+    // PDF Page controls
+    const pdfPageControls = document.getElementById('pdf-page-controls');
+    const pdfPagePrevBtn = document.getElementById('pdf-page-prev');
+    const pdfPageNextBtn = document.getElementById('pdf-page-next');
+    const pdfPageIndicator = document.getElementById('pdf-page-indicator');
+
     let currentCertFilter = 'all';
     let currentCertSearch = '';
     let currentCertList = [];
     let currentCertIndex = 0;
-    let isZoomed = false;
+
+    // PDF.js State Variables
+    let currentPdfDoc = null;
+    let currentPdfPage = 1;
+    let totalPdfPages = 1;
+    let pdfZoomScale = 1.0;
+    let currentRenderTask = null;
+    let isRenderingPdf = false;
+    let currentDocType = 'none'; // 'pdf' | 'image'
+    let imageZoomLevel = 1.0;
+
+    // Configure PDF.js Worker
+    if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+    }
 
     function renderCertificates() {
         if (!certsGrid || typeof CERTIFICATES_DATA === 'undefined') return;
@@ -840,7 +862,7 @@ document.addEventListener('DOMContentLoaded', () => {
         applyCardTiltEffects();
     }
 
-    function openModalAtIndex(index) {
+    async function openModalAtIndex(index) {
         if (!certModal || currentCertList.length === 0) return;
         currentCertIndex = (index + currentCertList.length) % currentCertList.length;
         const cert = currentCertList[currentCertIndex];
@@ -857,99 +879,222 @@ document.addEventListener('DOMContentLoaded', () => {
 
         viewerContainer.innerHTML = '';
         modalLoader.classList.remove('hidden');
-        isZoomed = false;
-        if (modalZoomBtn) modalZoomBtn.classList.remove('active');
 
-        // Safety fallback timer to hide loader if browser load event fails to fire
-        const loaderSafetyTimer = setTimeout(() => {
-            modalLoader.classList.add('hidden');
-        }, 1200);
+        // Reset state
+        if (currentRenderTask) {
+            try { currentRenderTask.cancel(); } catch (err) {}
+            currentRenderTask = null;
+        }
+        currentPdfDoc = null;
+        currentPdfPage = 1;
+        totalPdfPages = 1;
+        pdfZoomScale = 1.0;
+        imageZoomLevel = 1.0;
+
+        if (pdfPageControls) pdfPageControls.style.display = 'none';
 
         const isPdf = cert.filePath.toLowerCase().endsWith('.pdf');
 
         if (isPdf) {
-            if (modalZoomBtn) modalZoomBtn.style.display = 'none';
-
-            // Embed PDF using object with iframe fallback and direct button fallback
-            const obj = document.createElement('object');
-            obj.data = `${cert.filePath}#toolbar=1&navpanes=0&view=FitH`;
-            obj.type = 'application/pdf';
-            obj.style.width = '100%';
-            obj.style.height = '100%';
-
-            obj.onload = () => {
-                clearTimeout(loaderSafetyTimer);
-                modalLoader.classList.add('hidden');
-            };
-
-            // Fallback content inside <object> if browser PDF plugin is blocked or mobile engine
-            obj.innerHTML = `
-                <div class="modal-fallback-msg">
-                    <i class="fa-solid fa-file-pdf"></i>
-                    <div>
-                        <h4 style="font-size: 1.1rem; color: var(--text-primary); margin-bottom: 6px;">${cert.title}</h4>
-                        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 14px;">Inline preview requires standard PDF viewport or viewer.</p>
-                    </div>
-                    <a href="${cert.filePath}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Fullscreen PDF
-                    </a>
-                </div>
-            `;
-
-            viewerContainer.appendChild(obj);
+            currentDocType = 'pdf';
+            await loadAndRenderPdf(cert.filePath, cert.title);
         } else {
-            if (modalZoomBtn) modalZoomBtn.style.display = 'flex';
-
-            const img = document.createElement('img');
-            img.src = cert.filePath;
-            img.alt = cert.title;
-            img.onload = () => {
-                clearTimeout(loaderSafetyTimer);
-                modalLoader.classList.add('hidden');
-            };
-            img.onerror = () => {
-                clearTimeout(loaderSafetyTimer);
-                modalLoader.classList.add('hidden');
-                viewerContainer.innerHTML = `
-                    <div class="modal-fallback-msg">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                        <p>Certificate image preview unavailable.</p>
-                        <a href="${cert.filePath}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                            Open Image Directly
-                        </a>
-                    </div>
-                `;
-            };
-
-            img.addEventListener('click', () => {
-                toggleImageZoom(img);
-            });
-
-            viewerContainer.appendChild(img);
+            currentDocType = 'image';
+            loadAndRenderImage(cert.filePath, cert.title);
         }
 
         certModal.classList.add('active');
         document.body.style.overflow = 'hidden';
     }
 
-    function toggleImageZoom(imgElement) {
+    async function loadAndRenderPdf(url, title) {
+        try {
+            if (typeof pdfjsLib === 'undefined') {
+                throw new Error('PDF.js library is loading or unavailable.');
+            }
+
+            const loadingTask = pdfjsLib.getDocument(url);
+            const pdf = await loadingTask.promise;
+            currentPdfDoc = pdf;
+            totalPdfPages = pdf.numPages;
+            currentPdfPage = 1;
+
+            if (pdfPageControls && totalPdfPages > 1) {
+                pdfPageControls.style.display = 'inline-flex';
+                updatePdfPageIndicator();
+            }
+
+            await renderCurrentPdfPage();
+        } catch (error) {
+            console.error('Error rendering PDF with PDF.js:', error);
+            modalLoader.classList.add('hidden');
+            viewerContainer.innerHTML = `
+                <div class="modal-fallback-msg">
+                    <i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i>
+                    <div>
+                        <h4 style="font-size: 1.1rem; color: var(--text-primary); margin-bottom: 6px;">Unable to render certificate PDF</h4>
+                        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 14px;">${error.message || 'Error parsing document streams.'}</p>
+                    </div>
+                    <a href="${url}" download class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-download"></i> Download Certificate File
+                    </a>
+                </div>
+            `;
+        }
+    }
+
+    async function renderCurrentPdfPage() {
+        if (!currentPdfDoc) return;
+
+        if (currentRenderTask) {
+            try { currentRenderTask.cancel(); } catch (e) {}
+            currentRenderTask = null;
+        }
+
+        try {
+            modalLoader.classList.remove('hidden');
+            const page = await currentPdfDoc.getPage(currentPdfPage);
+
+            // Calculate responsive scale based on viewer container dimensions
+            const containerWidth = viewerContainer.clientWidth - 32;
+            const containerHeight = viewerContainer.clientHeight - 32;
+            const unscaledViewport = page.getViewport({ scale: 1.0 });
+
+            const scaleX = containerWidth / unscaledViewport.width;
+            const scaleY = containerHeight / unscaledViewport.height;
+            // Fit to screen base scale
+            const baseScale = Math.min(scaleX, scaleY);
+            const effectiveScale = baseScale * pdfZoomScale;
+
+            const viewport = page.getViewport({ scale: Math.max(0.4, effectiveScale) });
+
+            viewerContainer.innerHTML = '';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'pdf-canvas-wrapper';
+
+            const canvas = document.createElement('canvas');
+            canvas.className = 'pdf-render-canvas';
+            const context = canvas.getContext('2d');
+
+            // Support high-DPI displays for crisp certificates
+            const outputScale = window.devicePixelRatio || 1;
+            canvas.width = Math.floor(viewport.width * outputScale);
+            canvas.height = Math.floor(viewport.height * outputScale);
+            canvas.style.width = Math.floor(viewport.width) + 'px';
+            canvas.style.height = Math.floor(viewport.height) + 'px';
+
+            const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
+
+            wrapper.appendChild(canvas);
+            viewerContainer.appendChild(wrapper);
+
+            const renderContext = {
+                canvasContext: context,
+                transform: transform,
+                viewport: viewport
+            };
+
+            currentRenderTask = page.render(renderContext);
+            await currentRenderTask.promise;
+            currentRenderTask = null;
+            modalLoader.classList.add('hidden');
+        } catch (error) {
+            if (error && error.name === 'RenderingCancelledException') {
+                return; // Normal cancellation when quickly navigating
+            }
+            console.error('PDF page render error:', error);
+            modalLoader.classList.add('hidden');
+        }
+    }
+
+    function updatePdfPageIndicator() {
+        if (pdfPageIndicator) {
+            pdfPageIndicator.textContent = `Page ${currentPdfPage} of ${totalPdfPages}`;
+        }
+    }
+
+    function loadAndRenderImage(url, title) {
+        viewerContainer.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = title;
+
+        img.onload = () => {
+            modalLoader.classList.add('hidden');
+        };
+
+        img.onerror = () => {
+            modalLoader.classList.add('hidden');
+            viewerContainer.innerHTML = `
+                <div class="modal-fallback-msg">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <p>Certificate image preview unavailable.</p>
+                    <a href="${url}" download class="btn btn-primary">
+                        Download Image File
+                    </a>
+                </div>
+            `;
+        };
+
+        img.addEventListener('click', () => {
+            if (imageZoomLevel === 1.0) {
+                imageZoomLevel = 1.6;
+            } else {
+                imageZoomLevel = 1.0;
+            }
+            applyImageZoom(img);
+        });
+
+        viewerContainer.appendChild(img);
+    }
+
+    function applyImageZoom(imgElement) {
         const img = imgElement || viewerContainer.querySelector('img');
         if (!img) return;
-        isZoomed = !isZoomed;
-        if (isZoomed) {
-            img.classList.add('is-zoomed');
-            if (modalZoomBtn) modalZoomBtn.classList.add('active');
-        } else {
-            img.classList.remove('is-zoomed');
-            if (modalZoomBtn) modalZoomBtn.classList.remove('active');
+        img.style.transform = `scale(${imageZoomLevel})`;
+        img.style.cursor = imageZoomLevel > 1.0 ? 'zoom-out' : 'zoom-in';
+    }
+
+    // Zoom Controls
+    function handleZoomIn() {
+        if (currentDocType === 'pdf') {
+            pdfZoomScale = Math.min(3.0, pdfZoomScale + 0.25);
+            renderCurrentPdfPage();
+        } else if (currentDocType === 'image') {
+            imageZoomLevel = Math.min(3.0, imageZoomLevel + 0.25);
+            applyImageZoom();
+        }
+    }
+
+    function handleZoomOut() {
+        if (currentDocType === 'pdf') {
+            pdfZoomScale = Math.max(0.5, pdfZoomScale - 0.25);
+            renderCurrentPdfPage();
+        } else if (currentDocType === 'image') {
+            imageZoomLevel = Math.max(0.5, imageZoomLevel - 0.25);
+            applyImageZoom();
+        }
+    }
+
+    function handleZoomFit() {
+        if (currentDocType === 'pdf') {
+            pdfZoomScale = 1.0;
+            renderCurrentPdfPage();
+        } else if (currentDocType === 'image') {
+            imageZoomLevel = 1.0;
+            applyImageZoom();
         }
     }
 
     function closeModal() {
         if (!certModal) return;
+        if (currentRenderTask) {
+            try { currentRenderTask.cancel(); } catch (e) {}
+            currentRenderTask = null;
+        }
         certModal.classList.remove('active');
         document.body.style.overflow = '';
-        isZoomed = false;
         setTimeout(() => {
             viewerContainer.innerHTML = '';
         }, 200);
@@ -970,14 +1115,38 @@ document.addEventListener('DOMContentLoaded', () => {
     // Modal controls event listeners
     if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
     if (modalBackdrop) modalBackdrop.addEventListener('click', closeModal);
-    if (modalZoomBtn) modalZoomBtn.addEventListener('click', () => toggleImageZoom());
+
+    if (modalZoomInBtn) modalZoomInBtn.addEventListener('click', handleZoomIn);
+    if (modalZoomOutBtn) modalZoomOutBtn.addEventListener('click', handleZoomOut);
+    if (modalZoomFitBtn) modalZoomFitBtn.addEventListener('click', handleZoomFit);
 
     if (modalPrevBtn) modalPrevBtn.addEventListener('click', showPrevCert);
     if (modalNextBtn) modalNextBtn.addEventListener('click', showNextCert);
     if (modalPrevFooterBtn) modalPrevFooterBtn.addEventListener('click', showPrevCert);
     if (modalNextFooterBtn) modalNextFooterBtn.addEventListener('click', showNextCert);
 
-    // Keyboard navigation (Escape, ArrowLeft, ArrowRight)
+    // Multi-page PDF navigation
+    if (pdfPagePrevBtn) {
+        pdfPagePrevBtn.addEventListener('click', () => {
+            if (currentPdfDoc && currentPdfPage > 1) {
+                currentPdfPage--;
+                updatePdfPageIndicator();
+                renderCurrentPdfPage();
+            }
+        });
+    }
+
+    if (pdfPageNextBtn) {
+        pdfPageNextBtn.addEventListener('click', () => {
+            if (currentPdfDoc && currentPdfPage < totalPdfPages) {
+                currentPdfPage++;
+                updatePdfPageIndicator();
+                renderCurrentPdfPage();
+            }
+        });
+    }
+
+    // Keyboard navigation (Escape, ArrowLeft, ArrowRight, +/- for zoom)
     document.addEventListener('keydown', (e) => {
         if (!certModal || !certModal.classList.contains('active')) return;
         if (e.key === 'Escape') {
@@ -986,6 +1155,23 @@ document.addEventListener('DOMContentLoaded', () => {
             showPrevCert();
         } else if (e.key === 'ArrowRight') {
             showNextCert();
+        } else if (e.key === '+' || e.key === '=') {
+            handleZoomIn();
+        } else if (e.key === '-' || e.key === '_') {
+            handleZoomOut();
+        } else if (e.key === '0') {
+            handleZoomFit();
+        }
+    });
+
+    // Window resize debounce to re-render PDF crisply to fit container
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        if (certModal && certModal.classList.contains('active') && currentDocType === 'pdf') {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                renderCurrentPdfPage();
+            }, 250);
         }
     });
 

@@ -1058,8 +1058,14 @@
                     </div>
                 </div>
                 <div class="modal-header-actions">
-                    <button id="modal-zoom" class="modal-btn" aria-label="Toggle certificate zoom" title="Toggle Zoom">
+                    <button id="modal-zoom-out" class="modal-btn" aria-label="Zoom out certificate" title="Zoom Out (-)">
+                        <i class="fa-solid fa-magnifying-glass-minus"></i>
+                    </button>
+                    <button id="modal-zoom-in" class="modal-btn" aria-label="Zoom in certificate" title="Zoom In (+)">
                         <i class="fa-solid fa-magnifying-glass-plus"></i>
+                    </button>
+                    <button id="modal-zoom-fit" class="modal-btn" aria-label="Fit certificate to screen" title="Fit to Screen">
+                        <i class="fa-solid fa-arrows-to-eye"></i>
                     </button>
                     <a id="modal-download" href="#" target="_blank" class="modal-btn modal-btn-download" aria-label="Download certificate" title="Download Certificate" download>
                         <i class="fa-solid fa-download"></i>
@@ -1093,10 +1099,20 @@
 
             <div class="modal-footer">
                 <div class="modal-footer-nav">
-                    <button id="modal-prev-footer" class="btn btn-secondary modal-footer-btn" aria-label="Previous">
+                    <button id="modal-prev-footer" class="btn btn-secondary modal-footer-btn" aria-label="Previous Certificate">
                         <i class="fa-solid fa-arrow-left"></i> <span>Previous</span>
                     </button>
-                    <button id="modal-next-footer" class="btn btn-secondary modal-footer-btn" aria-label="Next">
+                    <!-- PDF Page Navigation (Shown only for multi-page PDFs) -->
+                    <div id="pdf-page-controls" class="pdf-page-controls" style="display: none;">
+                        <button id="pdf-page-prev" class="modal-btn" aria-label="Previous page" title="Previous Page">
+                            <i class="fa-solid fa-angle-left"></i>
+                        </button>
+                        <span id="pdf-page-indicator" class="pdf-page-indicator">Page 1 of 1</span>
+                        <button id="pdf-page-next" class="modal-btn" aria-label="Next page" title="Next Page">
+                            <i class="fa-solid fa-angle-right"></i>
+                        </button>
+                    </div>
+                    <button id="modal-next-footer" class="btn btn-secondary modal-footer-btn" aria-label="Next Certificate">
                         <span>Next</span> <i class="fa-solid fa-arrow-right"></i>
                     </button>
                 </div>
@@ -1109,6 +1125,7 @@
 
     <!-- Scripts -->
     <script src="three.min.js"></script>
+    <script src="pdf.min.js"></script>
     <script src="certificates-data.js"></script>
     <script src="script.js"></script>
 </body>
