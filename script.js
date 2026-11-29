@@ -728,7 +728,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncGitHubLiveStats();
 
     // ========================================================
-    // 11. Certifications Search & Modal Viewer
+    // 11. Certifications Search & Responsive Lightbox Modal Viewer
     // ========================================================
     const certsGrid = document.getElementById('certs-grid');
     const searchInput = document.getElementById('cert-search');
@@ -737,23 +737,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const noResults = document.getElementById('no-results');
 
     const certModal = document.getElementById('cert-modal');
-    const modalBackdrop = certModal ? certModal.querySelector('.modal-backdrop') : null;
+    const modalBackdrop = document.getElementById('modal-backdrop');
     const modalTitle = document.getElementById('modal-title');
     const modalIssuer = document.getElementById('modal-issuer');
+    const modalCounter = document.getElementById('modal-counter');
     const modalLoader = document.getElementById('modal-loader');
     const viewerContainer = document.getElementById('viewer-container');
     const modalCloseBtn = document.getElementById('modal-close');
     const modalDownloadBtn = document.getElementById('modal-download');
+    const modalZoomBtn = document.getElementById('modal-zoom');
+    const modalPrevBtn = document.getElementById('modal-prev');
+    const modalNextBtn = document.getElementById('modal-next');
+    const modalPrevFooterBtn = document.getElementById('modal-prev-footer');
+    const modalNextFooterBtn = document.getElementById('modal-next-footer');
 
     let currentCertFilter = 'all';
     let currentCertSearch = '';
+    let currentCertList = [];
+    let currentCertIndex = 0;
+    let isZoomed = false;
 
     function renderCertificates() {
         if (!certsGrid || typeof CERTIFICATES_DATA === 'undefined') return;
 
         certsGrid.innerHTML = '';
 
-        const filtered = CERTIFICATES_DATA.filter(cert => {
+        currentCertList = CERTIFICATES_DATA.filter(cert => {
             const matchesFilter = currentCertFilter === 'all' || cert.category === currentCertFilter;
             const query = currentCertSearch.toLowerCase();
             const matchesSearch = !query || 
@@ -764,7 +773,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return matchesFilter && matchesSearch;
         });
 
-        if (filtered.length === 0) {
+        if (currentCertList.length === 0) {
             if (noResults) noResults.style.display = 'block';
             certsGrid.style.display = 'none';
             return;
@@ -773,7 +782,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (noResults) noResults.style.display = 'none';
         certsGrid.style.display = 'grid';
 
-        filtered.forEach((cert, index) => {
+        currentCertList.forEach((cert, index) => {
             const card = document.createElement('div');
             card.className = 'glass-card cert-card fade-in visible';
 
@@ -792,20 +801,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                         <i class="${iconClass}" style="font-size: 1.6rem; color: var(--accent-primary);"></i>
-                        <span style="background: var(--accent-glow); border: 1px solid rgba(0, 229, 255, 0.25); color: var(--accent-primary); padding: 3px 10px; border-radius: var(--radius-full); font-size: 0.78rem; font-weight: 600;">
+                        <span style="background: var(--accent-subtle); border: 1px solid var(--accent-border); color: var(--accent-primary); padding: 3px 10px; border-radius: var(--radius-full); font-size: 0.76rem; font-weight: 600;">
                             ${cert.issuer}
                         </span>
                     </div>
-                    <h3 style="font-size: 1.12rem; margin-bottom: 12px; font-weight: 600; color: var(--text-primary);">${cert.title}</h3>
+                    <h3 style="font-size: 1.12rem; margin-bottom: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.4;">${cert.title}</h3>
                     <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;">
                         ${(cert.skills || []).map(s => `<span style="font-size: 0.74rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); padding: 2px 8px; border-radius: 4px; color: var(--text-secondary);">${s}</span>`).join('')}
                     </div>
                 </div>
                 <div style="border-top: 1px solid var(--border-subtle); padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-size: 0.8rem; color: var(--accent-primary); font-weight: 500;">
+                    <span style="font-size: 0.8rem; color: var(--accent-primary); font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
                         <i class="fa-regular fa-eye"></i> View Certificate
                     </span>
-                    <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.78rem; color: var(--text-muted);"></i>
+                    <i class="fa-solid fa-expand" style="font-size: 0.78rem; color: var(--text-muted);" title="Open in Lightbox Viewer"></i>
                 </div>
             `;
 
@@ -815,7 +824,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const handleCardOpen = (e) => {
                 e.preventDefault();
-                openModal(cert.filePath, cert.title, cert.issuer);
+                openModalAtIndex(index);
             };
 
             card.addEventListener('click', handleCardOpen);
@@ -831,30 +840,39 @@ document.addEventListener('DOMContentLoaded', () => {
         applyCardTiltEffects();
     }
 
-    function openModal(filePath, title, issuer) {
-        if (!certModal) return;
+    function openModalAtIndex(index) {
+        if (!certModal || currentCertList.length === 0) return;
+        currentCertIndex = (index + currentCertList.length) % currentCertList.length;
+        const cert = currentCertList[currentCertIndex];
 
-        modalTitle.textContent = title;
-        modalIssuer.textContent = `Issued by: ${issuer}`;
+        modalTitle.textContent = cert.title;
+        modalIssuer.textContent = cert.issuer;
+        if (modalCounter) {
+            modalCounter.textContent = `${currentCertIndex + 1} / ${currentCertList.length}`;
+        }
         if (modalDownloadBtn) {
-            modalDownloadBtn.href = filePath;
-            modalDownloadBtn.setAttribute('download', filePath.split('/').pop());
+            modalDownloadBtn.href = cert.filePath;
+            modalDownloadBtn.setAttribute('download', cert.fileName || cert.filePath.split('/').pop());
         }
 
         viewerContainer.innerHTML = '';
         modalLoader.classList.remove('hidden');
+        isZoomed = false;
+        if (modalZoomBtn) modalZoomBtn.classList.remove('active');
 
         // Safety fallback timer to hide loader if browser load event fails to fire
         const loaderSafetyTimer = setTimeout(() => {
             modalLoader.classList.add('hidden');
-        }, 1500);
+        }, 1200);
 
-        const isPdf = filePath.toLowerCase().endsWith('.pdf');
+        const isPdf = cert.filePath.toLowerCase().endsWith('.pdf');
 
         if (isPdf) {
-            // Use <object> tag with embedded fallback for maximum browser and mobile compatibility
+            if (modalZoomBtn) modalZoomBtn.style.display = 'none';
+
+            // Embed PDF using object with iframe fallback and direct button fallback
             const obj = document.createElement('object');
-            obj.data = filePath;
+            obj.data = `${cert.filePath}#toolbar=1&navpanes=0&view=FitH`;
             obj.type = 'application/pdf';
             obj.style.width = '100%';
             obj.style.height = '100%';
@@ -864,22 +882,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalLoader.classList.add('hidden');
             };
 
-            // Fallback content inside <object> if browser cannot render PDF inline
+            // Fallback content inside <object> if browser PDF plugin is blocked or mobile engine
             obj.innerHTML = `
                 <div class="modal-fallback-msg">
                     <i class="fa-solid fa-file-pdf"></i>
-                    <p>PDF preview is not supported directly by your browser engine.</p>
-                    <a href="${filePath}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Certificate PDF
+                    <div>
+                        <h4 style="font-size: 1.1rem; color: var(--text-primary); margin-bottom: 6px;">${cert.title}</h4>
+                        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 14px;">Inline preview requires standard PDF viewport or viewer.</p>
+                    </div>
+                    <a href="${cert.filePath}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Fullscreen PDF
                     </a>
                 </div>
             `;
 
             viewerContainer.appendChild(obj);
         } else {
+            if (modalZoomBtn) modalZoomBtn.style.display = 'flex';
+
             const img = document.createElement('img');
-            img.src = filePath;
-            img.alt = title;
+            img.src = cert.filePath;
+            img.alt = cert.title;
             img.onload = () => {
                 clearTimeout(loaderSafetyTimer);
                 modalLoader.classList.add('hidden');
@@ -891,12 +914,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="modal-fallback-msg">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                         <p>Certificate image preview unavailable.</p>
-                        <a href="${filePath}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                        <a href="${cert.filePath}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
                             Open Image Directly
                         </a>
                     </div>
                 `;
             };
+
+            img.addEventListener('click', () => {
+                toggleImageZoom(img);
+            });
+
             viewerContainer.appendChild(img);
         }
 
@@ -904,14 +932,62 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.style.overflow = 'hidden';
     }
 
+    function toggleImageZoom(imgElement) {
+        const img = imgElement || viewerContainer.querySelector('img');
+        if (!img) return;
+        isZoomed = !isZoomed;
+        if (isZoomed) {
+            img.classList.add('is-zoomed');
+            if (modalZoomBtn) modalZoomBtn.classList.add('active');
+        } else {
+            img.classList.remove('is-zoomed');
+            if (modalZoomBtn) modalZoomBtn.classList.remove('active');
+        }
+    }
+
     function closeModal() {
         if (!certModal) return;
         certModal.classList.remove('active');
         document.body.style.overflow = '';
+        isZoomed = false;
         setTimeout(() => {
             viewerContainer.innerHTML = '';
-        }, 250);
+        }, 200);
     }
+
+    function showPrevCert() {
+        if (currentCertList.length > 1) {
+            openModalAtIndex(currentCertIndex - 1);
+        }
+    }
+
+    function showNextCert() {
+        if (currentCertList.length > 1) {
+            openModalAtIndex(currentCertIndex + 1);
+        }
+    }
+
+    // Modal controls event listeners
+    if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+    if (modalBackdrop) modalBackdrop.addEventListener('click', closeModal);
+    if (modalZoomBtn) modalZoomBtn.addEventListener('click', () => toggleImageZoom());
+
+    if (modalPrevBtn) modalPrevBtn.addEventListener('click', showPrevCert);
+    if (modalNextBtn) modalNextBtn.addEventListener('click', showNextCert);
+    if (modalPrevFooterBtn) modalPrevFooterBtn.addEventListener('click', showPrevCert);
+    if (modalNextFooterBtn) modalNextFooterBtn.addEventListener('click', showNextCert);
+
+    // Keyboard navigation (Escape, ArrowLeft, ArrowRight)
+    document.addEventListener('keydown', (e) => {
+        if (!certModal || !certModal.classList.contains('active')) return;
+        if (e.key === 'Escape') {
+            closeModal();
+        } else if (e.key === 'ArrowLeft') {
+            showPrevCert();
+        } else if (e.key === 'ArrowRight') {
+            showNextCert();
+        }
+    });
 
     if (filterPills.length > 0) {
         filterPills.forEach(pill => {
@@ -942,15 +1018,6 @@ document.addEventListener('DOMContentLoaded', () => {
             renderCertificates();
         });
     }
-
-    if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
-    if (modalBackdrop) modalBackdrop.addEventListener('click', closeModal);
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && certModal && certModal.classList.contains('active')) {
-            closeModal();
-        }
-    });
 
     renderCertificates();
 
@@ -994,6 +1061,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = '<span>Send Message</span> <i class="fa-solid fa-arrow-right"></i>';
             }, 500);
+        });
+    }
+
+    // Copy Email button functionality
+    const copyEmailBtn = document.getElementById('copy-email-btn');
+    if (copyEmailBtn) {
+        copyEmailBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const email = 'siddheshkrishnavel@gmail.com';
+            navigator.clipboard.writeText(email).then(() => {
+                copyEmailBtn.innerHTML = '<i class="fa-solid fa-check" style="color: #10b981;"></i>';
+                showFormAlert('Email address copied to clipboard!', 'success');
+                setTimeout(() => {
+                    copyEmailBtn.innerHTML = '<i class="fa-regular fa-copy"></i>';
+                }, 2000);
+            }).catch(() => {
+                showFormAlert('Email: siddheshkrishnavel@gmail.com', 'success');
+            });
         });
     }
 
