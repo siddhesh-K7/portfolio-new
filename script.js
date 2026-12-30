@@ -1336,42 +1336,69 @@ document.addEventListener('DOMContentLoaded', () => {
                 clearProps: 'transform,opacity'
             });
 
-            // Scroll-triggered section headers
+            // Scroll-triggered section headers with subtle 3D reveal
             gsap.utils.toArray('.section-header').forEach((header) => {
                 gsap.from(header, {
-                    y: 30,
+                    y: 45,
                     opacity: 0,
-                    duration: 0.75,
-                    ease: 'power2.out',
+                    scale: 0.96,
+                    duration: 0.85,
+                    ease: 'power3.out',
                     clearProps: 'transform,opacity',
                     scrollTrigger: {
                         trigger: header,
-                        start: 'top 85%',
-                        once: true
+                        start: 'top 88%',
+                        toggleActions: 'play none none reverse'
                     }
                 });
             });
 
-            // Staggered cards (projects, skills, certs, timeline)
-            const cardGroups = ['.projects-grid .project-card', '.skills-grid .skill-card', '.timeline-item'];
+            // Staggered 3D-style reveals for cards & timeline items
+            const cardGroups = [
+                '.projects-grid .project-card',
+                '.skills-grid .skill-card',
+                '.certs-grid .cert-card',
+                '.timeline-item',
+                '.about-stats .stat-card'
+            ];
             cardGroups.forEach((selector) => {
                 const items = gsap.utils.toArray(selector);
-                if (items.length > 0) {
+                if (items.length > 0 && items[0].parentElement) {
                     gsap.from(items, {
-                        y: 32,
+                        y: 50,
                         opacity: 0,
-                        duration: 0.7,
+                        scale: 0.94,
+                        rotationX: 6,
+                        transformOrigin: 'center bottom',
+                        duration: 0.8,
                         stagger: 0.08,
-                        ease: 'power2.out',
+                        ease: 'power3.out',
                         clearProps: 'transform,opacity',
                         scrollTrigger: {
                             trigger: items[0].parentElement,
-                            start: 'top 82%',
-                            once: true
+                            start: 'top 85%',
+                            toggleActions: 'play none none reverse'
                         }
                     });
                 }
             });
+
+            // Scroll-linked parallax for Hero 3D centerpiece
+            const hero3d = document.getElementById('hero-3d-canvas');
+            if (hero3d) {
+                gsap.to(hero3d, {
+                    yPercent: 18,
+                    scale: 0.9,
+                    opacity: 0.35,
+                    ease: 'none',
+                    scrollTrigger: {
+                        trigger: '#hero',
+                        start: 'top top',
+                        end: 'bottom top',
+                        scrub: 1
+                    }
+                });
+            }
         }
     }
 
