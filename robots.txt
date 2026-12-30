@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://siddhesh-k7.github.io/portfolio-new/sitemap.xml
-
+Sitemap: https://krishsidd.netlify.app/sitemap.xml

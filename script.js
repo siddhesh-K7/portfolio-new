@@ -1208,14 +1208,14 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCertificates();
 
     // ========================================================
-    // 12. Contact Form with Input Validation
+    // 12. Contact Form with Netlify Forms Integration
     // ========================================================
     const contactForm = document.getElementById('contact-form');
     const formAlert = document.getElementById('form-alert');
     const submitBtn = document.getElementById('submit-btn');
 
     if (contactForm) {
-        contactForm.addEventListener('submit', (e) => {
+        contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
 
             const name = document.getElementById('sender-name').value.trim();
@@ -1236,17 +1236,32 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing Email...';
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending Message...';
 
-            setTimeout(() => {
-                const mailtoUrl = `mailto:siddheshkrishnavel@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Hi Siddhesh,\n\nMy name is ${name} (${email}).\n\n${message}`)}`;
-                window.location.href = mailtoUrl;
+            try {
+                const formData = new FormData(contactForm);
+                const urlEncodedData = new URLSearchParams(formData).toString();
 
-                showFormAlert('Drafting email in your default mail application. Thank you!', 'success');
-                contactForm.reset();
+                const response = await fetch('/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: urlEncodedData
+                });
+
+                if (response.ok) {
+                    showFormAlert('Thank you! Your message has been sent successfully.', 'success');
+                    contactForm.reset();
+                } else {
+                    throw new Error(`Submission failed with status: ${response.status}`);
+                }
+            } catch (err) {
+                console.error('Netlify Form submission error:', err);
+                showFormAlert('Could not send message. Please contact me directly at siddheshkrishnavel@gmail.com.', 'error');
+                // Visitor input is preserved so nothing typed is lost
+            } finally {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = '<span>Send Message</span> <i class="fa-solid fa-arrow-right"></i>';
-            }, 500);
+            }
         });
     }
 
@@ -1278,6 +1293,86 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             formAlert.style.display = 'none';
         }, 6000);
+    }
+
+    // 13. Cinematic Motion Engine (Lenis Smooth Scroll + GSAP ScrollTrigger)
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion) {
+        // Initialize Lenis smooth scrolling
+        if (typeof Lenis !== 'undefined') {
+            const lenis = new Lenis({
+                duration: 1.15,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+                smoothWheel: true,
+                touchMultiplier: 1.5
+            });
+
+            if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+                lenis.on('scroll', ScrollTrigger.update);
+                gsap.ticker.add((time) => {
+                    lenis.raf(time * 1000);
+                });
+                gsap.ticker.lagSmoothing(0);
+            } else {
+                function raf(time) {
+                    lenis.raf(time);
+                    requestAnimationFrame(raf);
+                }
+                requestAnimationFrame(raf);
+            }
+        }
+
+        // Initialize GSAP + ScrollTrigger animations
+        if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // Hero entrance stagger
+            gsap.from('.hero-badge, .hero-title, .hero-subtitle, .hero-description, .hero-actions, .hero-socials', {
+                y: 28,
+                opacity: 0,
+                duration: 0.85,
+                stagger: 0.1,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity'
+            });
+
+            // Scroll-triggered section headers
+            gsap.utils.toArray('.section-header').forEach((header) => {
+                gsap.from(header, {
+                    y: 30,
+                    opacity: 0,
+                    duration: 0.75,
+                    ease: 'power2.out',
+                    clearProps: 'transform,opacity',
+                    scrollTrigger: {
+                        trigger: header,
+                        start: 'top 85%',
+                        once: true
+                    }
+                });
+            });
+
+            // Staggered cards (projects, skills, certs, timeline)
+            const cardGroups = ['.projects-grid .project-card', '.skills-grid .skill-card', '.timeline-item'];
+            cardGroups.forEach((selector) => {
+                const items = gsap.utils.toArray(selector);
+                if (items.length > 0) {
+                    gsap.from(items, {
+                        y: 32,
+                        opacity: 0,
+                        duration: 0.7,
+                        stagger: 0.08,
+                        ease: 'power2.out',
+                        clearProps: 'transform,opacity',
+                        scrollTrigger: {
+                            trigger: items[0].parentElement,
+                            start: 'top 82%',
+                            once: true
+                        }
+                    });
+                }
+            });
+        }
     }
 
 });

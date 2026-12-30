@@ -9,22 +9,22 @@
     <meta name="description" content="Portfolio of Siddhesh K — Computer Science and Engineering student (2027) building practical applications in Python, applied AI/ML, computer vision, and full-stack software development.">
     <meta name="keywords" content="Siddhesh K, Software Developer, Python Developer, Machine Learning, Deep Learning, OpenCV, 1D-CNN, React, Flask, Sri Sairam Institute of Technology">
     <meta name="author" content="Siddhesh K">
-    <link rel="canonical" href="https://siddhesh-k7.github.io/portfolio-new/">
+    <link rel="canonical" href="https://krishsidd.netlify.app/">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://siddhesh-k7.github.io/portfolio-new/">
+    <meta property="og:url" content="https://krishsidd.netlify.app/">
     <meta property="og:title" content="Siddhesh K | Software Developer">
     <meta property="og:description" content="Computer Science student building software products with Python, Computer Vision, and Full-Stack APIs.">
-    <meta property="og:image" content="https://siddhesh-k7.github.io/portfolio-new/profile.jpg">
+    <meta property="og:image" content="https://krishsidd.netlify.app/profile.jpg">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="https://siddhesh-k7.github.io/portfolio-new/">
+    <meta name="twitter:url" content="https://krishsidd.netlify.app/">
     <meta name="twitter:title" content="Siddhesh K | Software Developer">
     <meta name="twitter:description" content="Computer Science student building software products with Python, Computer Vision, and Full-Stack APIs.">
-    <meta name="twitter:image" content="https://siddhesh-k7.github.io/portfolio-new/profile.jpg">
+    <meta name="twitter:image" content="https://krishsidd.netlify.app/profile.jpg">
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -32,8 +32,8 @@
       "@context": "https://schema.org",
       "@type": "Person",
       "name": "Siddhesh K",
-      "url": "https://siddhesh-k7.github.io/portfolio-new/",
-      "image": "https://siddhesh-k7.github.io/portfolio-new/profile.jpg",
+      "url": "https://krishsidd.netlify.app/",
+      "image": "https://krishsidd.netlify.app/profile.jpg",
       "jobTitle": "Software Developer & Computer Science Student",
       "telephone": "+91 7305671462",
       "email": "siddheshkrishnavel@gmail.com",
@@ -224,7 +224,7 @@
                             <span class="stat-label">Graduation (B.E CSE)</span>
                         </div>
                         <div class="about-stat">
-                            <span class="stat-num">7.44</span>
+                            <span class="stat-num">7.6</span>
                             <span class="stat-label">Current CGPA / 10.0</span>
                         </div>
                         <div class="about-stat">
@@ -789,7 +789,7 @@
                         <h3>Sri Sairam Institute of Technology</h3>
                         <h4>Bachelor of Engineering (B.E) in Computer Science and Engineering</h4>
                         <p style="color: var(--text-primary); font-weight: 600;">
-                            CGPA: 7.44 / 10.0
+                            CGPA: 7.6 / 10.0
                         </p>
                     </div>
                 </div>
@@ -836,7 +836,6 @@
                     <button class="filter-pill active" data-filter="all">All</button>
                     <button class="filter-pill" data-filter="Cloud & AI">Cloud & AI</button>
                     <button class="filter-pill" data-filter="Software Development">Software & Net</button>
-                    <button class="filter-pill" data-filter="Hackathons & Experience">Hackathons</button>
                 </div>
             </div>
 
@@ -993,22 +992,28 @@
                         <i class="fa-regular fa-paper-plane" style="color: var(--accent-primary);"></i> Send a Message
                     </h3>
 
-                    <form id="contact-form" class="brutal-form" novalidate>
+                    <form id="contact-form" class="brutal-form" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+                        <!-- Netlify Forms Hidden Fields -->
+                        <input type="hidden" name="form-name" value="contact">
+                        <p style="display: none;">
+                            <label>Don’t fill this out if you're human: <input name="bot-field"></label>
+                        </p>
+
                         <div class="brutal-row">
                             <div class="brutal-input-group">
-                                <input type="text" id="sender-name" class="brutal-input" placeholder="Your Name *" required>
+                                <input type="text" id="sender-name" name="name" class="brutal-input" placeholder="Your Name *" required>
                             </div>
                             <div class="brutal-input-group">
-                                <input type="email" id="sender-email" class="brutal-input" placeholder="Your Email *" required>
+                                <input type="email" id="sender-email" name="email" class="brutal-input" placeholder="Your Email *" required>
                             </div>
                         </div>
 
                         <div class="brutal-input-group">
-                            <input type="text" id="sender-subject" class="brutal-input" placeholder="Subject or Opportunity *" required>
+                            <input type="text" id="sender-subject" name="subject" class="brutal-input" placeholder="Subject or Opportunity *" required>
                         </div>
 
                         <div class="brutal-textarea-wrapper">
-                            <textarea id="sender-message" class="brutal-input" rows="5" placeholder="Your Message *" style="resize: vertical;" required></textarea>
+                            <textarea id="sender-message" name="message" class="brutal-input" rows="5" placeholder="Your Message *" style="resize: vertical;" required></textarea>
                             <div class="brutal-submit-wrapper">
                                 <button type="submit" class="btn btn-primary" id="submit-btn">
                                     <span>Send Message</span>
@@ -1124,6 +1129,9 @@
     </div>
 
     <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
     <script src="three.min.js"></script>
     <script src="pdf.min.js"></script>
     <script src="certificates-data.js"></script>

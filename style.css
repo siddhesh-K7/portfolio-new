@@ -1806,3 +1806,11 @@ main {
     box-shadow: 0 6px 18px -4px rgba(56, 189, 248, 0.35);
 }
 
+.contact-grid > *,
+.contact-channel-item,
+.contact-channel-item > * { min-width: 0; }
+.channel-val { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .contact-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
