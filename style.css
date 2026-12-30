@@ -1814,3 +1814,119 @@ main {
   .contact-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Scroll Progress Bar */
+#scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-primary, #38bdf8), #818cf8, #22d3ee);
+  transform: scaleX(0);
+  transform-origin: left center;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+/* 3D Pointer Spotlight on Project & Cert Cards */
+.project-card,
+.cert-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.project-card::after,
+.cert-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    520px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(56, 189, 248, 0.14),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.project-card:hover::after,
+.cert-card:hover::after {
+  opacity: 1;
+}
+
+/* =========================================
+   Multicolor 3D Theme & Animated Borders
+========================================= */
+:root {
+  --mc-blue: #3B82F6;
+  --mc-purple: #A855F7;
+  --mc-cyan: #06B6D4;
+  --mc-pink: #EC4899;
+  --mc-orange: #F97316;
+  --mc-green: #10B981;
+  --mc-yellow: #FACC15;
+}
+
+@keyframes mc-gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+#scroll-progress-bar {
+  background: linear-gradient(90deg, var(--mc-blue), var(--mc-purple), var(--mc-pink), var(--mc-cyan), var(--mc-green));
+  background-size: 200% 100%;
+  animation: mc-gradient-shift 6s ease infinite;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--mc-blue), var(--mc-purple), var(--mc-pink));
+  background-size: 200% 200%;
+  animation: mc-gradient-shift 5s ease infinite;
+  border: none;
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.28);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 12px 32px rgba(168, 85, 247, 0.4);
+  transform: translateY(-2px);
+}
+
+/* Coordinated Multicolor Card Accents */
+.projects-grid .project-card:nth-child(3n+1):hover {
+  border-color: rgba(59, 130, 246, 0.65);
+  box-shadow: 0 16px 40px rgba(59, 130, 246, 0.18), 0 0 24px rgba(168, 85, 247, 0.14);
+}
+.projects-grid .project-card:nth-child(3n+2):hover {
+  border-color: rgba(6, 182, 212, 0.65);
+  box-shadow: 0 16px 40px rgba(6, 182, 212, 0.18), 0 0 24px rgba(59, 130, 246, 0.14);
+}
+.projects-grid .project-card:nth-child(3n+3):hover {
+  border-color: rgba(236, 72, 153, 0.65);
+  box-shadow: 0 16px 40px rgba(236, 72, 153, 0.18), 0 0 24px rgba(249, 115, 22, 0.14);
+}
+
+.skills-grid .skill-card:hover {
+  border-color: rgba(16, 185, 129, 0.6);
+  box-shadow: 0 12px 32px rgba(16, 185, 129, 0.15), 0 0 20px rgba(6, 182, 212, 0.12);
+}
+
+/* Glowing Contact Inputs */
+#contact input:focus,
+#contact textarea:focus {
+  border-color: var(--mc-cyan);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2), 0 0 18px rgba(168, 85, 247, 0.18);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #scroll-progress-bar,
+  .btn-primary {
+    animation: none;
+  }
+}
+

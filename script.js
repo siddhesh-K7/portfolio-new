@@ -1326,14 +1326,54 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
             gsap.registerPlugin(ScrollTrigger);
 
-            // Hero entrance stagger
+            // Global Scroll Progress Bar
+            const progressBar = document.getElementById('scroll-progress-bar');
+            if (progressBar) {
+                gsap.to(progressBar, {
+                    scaleX: 1,
+                    ease: 'none',
+                    scrollTrigger: {
+                        trigger: document.body,
+                        start: 'top top',
+                        end: 'bottom bottom',
+                        scrub: 0.25
+                    }
+                });
+            }
+
+            // Hero entrance stagger with clip-path reveal
             gsap.from('.hero-badge, .hero-title, .hero-subtitle, .hero-description, .hero-actions, .hero-socials', {
-                y: 28,
+                y: 32,
                 opacity: 0,
-                duration: 0.85,
+                clipPath: 'inset(0 0 100% 0)',
+                duration: 0.9,
                 stagger: 0.1,
                 ease: 'power3.out',
-                clearProps: 'transform,opacity'
+                clearProps: 'transform,opacity,clipPath'
+            });
+
+            // Animated stat counters in About section
+            gsap.utils.toArray('.stat-num').forEach((stat) => {
+                const raw = stat.textContent.trim();
+                const target = parseFloat(raw);
+                if (!isNaN(target)) {
+                    const decimals = raw.includes('.') ? raw.split('.')[1].length : 0;
+                    const suffix = raw.replace(/[0-9.]/g, '');
+                    const obj = { val: 0 };
+                    gsap.to(obj, {
+                        val: target,
+                        duration: 1.4,
+                        ease: 'power2.out',
+                        scrollTrigger: {
+                            trigger: stat,
+                            start: 'top 88%',
+                            once: true
+                        },
+                        onUpdate: () => {
+                            stat.textContent = obj.val.toFixed(decimals) + suffix;
+                        }
+                    });
+                }
             });
 
             // Scroll-triggered section headers with subtle 3D reveal
@@ -1399,6 +1439,60 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
             }
+
+            // Experience timeline bullet-point stagger
+            gsap.utils.toArray('.timeline-item').forEach((item) => {
+                const bullets = item.querySelectorAll('li');
+                if (bullets.length > 0) {
+                    gsap.from(bullets, {
+                        x: -16,
+                        opacity: 0,
+                        duration: 0.55,
+                        stagger: 0.07,
+                        ease: 'power2.out',
+                        clearProps: 'transform,opacity',
+                        scrollTrigger: {
+                            trigger: item,
+                            start: 'top 82%',
+                            once: true
+                        }
+                    });
+                }
+            });
+
+            // Contact & Footer reveal
+            gsap.from('.contact-grid > *, footer', {
+                y: 35,
+                opacity: 0,
+                duration: 0.8,
+                stagger: 0.12,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity',
+                scrollTrigger: {
+                    trigger: '#contact',
+                    start: 'top 85%',
+                    once: true
+                }
+            });
+        }
+
+        // Interactive 3D Pointer Tilt & Spotlight on Project & Cert Cards (desktop)
+        if (window.matchMedia('(hover: hover)').matches) {
+            document.querySelectorAll('.project-card, .cert-card').forEach((card) => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                    const rotateY = ((x / rect.width) - 0.5) * 8;
+                    const rotateX = ((y / rect.height) - 0.5) * -8;
+                    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = '';
+                });
+            });
         }
     }
 

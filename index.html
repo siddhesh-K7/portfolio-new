@@ -68,6 +68,7 @@
 </head>
 
 <body>
+    <div id="scroll-progress-bar" aria-hidden="true"></div>
 
     <!-- WebGL Particle Starfield Canvas -->
     <canvas id="bg-starfield" class="bg-starfield-canvas"></canvas>
@@ -581,6 +582,84 @@
                     </ul>
                 </div>
 
+            </div>
+        </section>
+
+        <!-- =========================
+             Research & Publications
+        ========================== -->
+        <section id="research" class="section fade-in">
+            <div class="section-header">
+                <h2>
+                    <span class="highlight">04.</span>
+                    Research &amp; Publications
+                </h2>
+                <p>Applied deep learning and computer vision research focused on assistive communication</p>
+            </div>
+
+            <div class="glass-card" style="padding: 28px; border-radius: 16px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
+                    <div>
+                        <span class="project-category-badge" style="margin-bottom: 8px; display: inline-block;">In Preparation • IEEE / Conference Target</span>
+                        <h3 style="font-size: 1.3rem; color: var(--text-primary); margin: 0;">Sign-Lingual: Webcam-Based Deep Learning System for Sign-Language Sentence Recognition</h3>
+                    </div>
+                </div>
+                <p style="color: var(--text-secondary); line-height: 1.7; margin-bottom: 16px;">
+                    <strong>Problem Statement:</strong> Real-time Indian Sign Language (ISL) sentence recognition on standard consumer webcams without specialized depth sensors or wearable hardware.<br>
+                    <strong>Proposed Methodology:</strong> Extracts 21-point hand and pose skeletal landmarks using MediaPipe, normalizes temporal sequences, and classifies continuous gesture sequences via a lightweight <strong>1D-CNN</strong> deep learning architecture.<br>
+                    <strong>System Integration:</strong> Pairs a React frontend and Python backend with MongoDB persistence, text-to-speech output, and regional-language translation, alongside a planned Raspberry Pi hardware prototype.<br>
+                    <strong>Status:</strong> Manuscript and experimental evaluation currently under development; not yet submitted or published.
+                </p>
+                <ul class="tech-tags">
+                    <li>1D-CNN</li>
+                    <li>MediaPipe</li>
+                    <li>OpenCV</li>
+                    <li>Python</li>
+                    <li>React</li>
+                    <li>MongoDB</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- =========================
+             Technical Engineering Case Studies
+        ========================== -->
+        <section id="case-studies" class="section fade-in">
+            <div class="section-header">
+                <h2>
+                    <span class="highlight">05.</span>
+                    Engineering Case Studies
+                </h2>
+                <p>How I investigate, debug, and architect solutions to real-world technical problems</p>
+            </div>
+
+            <div class="projects-grid">
+                <div class="glass-card project-card" style="padding: 24px;">
+                    <h3 style="font-size: 1.15rem; color: var(--text-primary); margin-bottom: 10px;">Real-Time Webcam Inference Latency</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.92rem; line-height: 1.6;">
+                        <strong>Problem:</strong> Raw frame-by-frame CNN inference caused frame drops on standard laptop CPUs.<br>
+                        <strong>Investigation:</strong> Profiled the capture loop and found image pixel decoding was the bottleneck.<br>
+                        <strong>Solution:</strong> Switched to MediaPipe 21-point skeletal landmark vectors fed into a compact 1D-CNN, reducing input dimensionality and enabling smooth real-time recognition.
+                    </p>
+                </div>
+
+                <div class="glass-card project-card" style="padding: 24px;">
+                    <h3 style="font-size: 1.15rem; color: var(--text-primary); margin-bottom: 10px;">SQL &amp; EF Core Query Optimization (WarehouseX)</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.92rem; line-height: 1.6;">
+                        <strong>Problem:</strong> Order-management endpoints slowed down under nested relational queries.<br>
+                        <strong>Investigation:</strong> Inspected generated SQL and identified N+1 query patterns and missing indexes.<br>
+                        <strong>Solution:</strong> Applied targeted database indexing, eager loading, and projection queries in Entity Framework Core, verified with automated tests.
+                    </p>
+                </div>
+
+                <div class="glass-card project-card" style="padding: 24px;">
+                    <h3 style="font-size: 1.15rem; color: var(--text-primary); margin-bottom: 10px;">Stateless Auth &amp; RBAC Hardening (SafeVault)</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.92rem; line-height: 1.6;">
+                        <strong>Problem:</strong> Securing multi-role user management APIs against credential stuffing and privilege escalation.<br>
+                        <strong>Investigation:</strong> Audited token claims and password storage paths.<br>
+                        <strong>Solution:</strong> Implemented BCrypt password hashing, short-lived JWTs, and strict Role-Based Access Control (RBAC) policies in ASP.NET Core.
+                    </p>
+                </div>
             </div>
         </section>
 
